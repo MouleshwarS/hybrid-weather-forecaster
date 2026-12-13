@@ -4,209 +4,23 @@ A two-stage hybrid framework for generating realistic, probabilistic forecasts b
 
 In the first stage, a deterministic model generates an initial baseline forecast using historical meteorological data. In the second stage, this baseline is concatenated with the original observed features and passed to a generative diffusion model, which functions as a probabilistic refiner by rectifying the deterministic error and providing the parameters of a Gaussian distribution (mean (`μ`) and log-variance (`log(σ²)`)) for every grid point. The U-Net model functions as the probabilistic refiner and the performance has been compared for `4` different variants of the same — the standard U-Net, residual U-Net, attention U-Net and the CBAM (Convolutional Block Attention Module) U-Net. In general, the hybrid approach significantly improved the performance of all tested deterministic models, with lower RMSE, higher ACC, and the generation of reliable probabilistic forecasts measured by CRPS.
 
-Link for PyTorch Installation: https://pytorch.org/get-started/locally/
+[PyTorch Installation Guide](https://pytorch.org/get-started/locally/)
 
 ## Repository Structure
 
-* RH - Relative Humidity
-* Temp - Temperature
-* TP - Total Precipitation
+**Target Abbreviations:** `RH` (Relative Humidity) · `Temp` (Temperature) · `TP` (Total Precipitation)
 
-<details>
-<summary><b>Click to expand the repository structure</b></summary>
-
-<br>
-
-```text
-hybrid-weather-forecaster/
-├── utils/
-│   ├── Base_Test.py                           # Basic Testing Modules
-│   ├── Baseline_Model_Definitions.py          # Baseline Model Definitions
-│   ├── Baseline_Model_Utils.py                # Baseline Model Training Modules
-│   ├── Feature_Target_Scaler_RH.ipynb         # Scaling Features and Target - Relative Humidity
-│   ├── Feature_Target_Scaler_TP.ipynb         # Scaling Features and Target - Total Precipitation
-│   ├── Feature_Target_Scaler_Temp.ipynb       # Scaling Features and Target - Temperature
-│   ├── KC_Data_Preprocessing.py               # Data Preprocessing Module
-│   ├── Test_Plot_Codes.py                     # Test Result Plotting Modules
-│   ├── UNet_Model_Definitions.py              # U-Net Model Definitions
-│   └── UNet_Model_Utils.py                    # U-Net Model Training Module
-├── training/
-│   ├── elasticnet/
-│   |   ├── ElasticNet_U-Net_Hybrid_RH_Training_KC_4S.ipynb      # Elastic Net - U-Net Hybrid Training (RH - 4 Step Input)
-│   |   ├── ElasticNet_U-Net_Hybrid_RH_Training_KC_8S.ipynb      # Elastic Net - U-Net Hybrid Training (RH - 8 Step Input)
-│   |   ├── ElasticNet_U-Net_Hybrid_TP_Training_KC_4S.ipynb      # Elastic Net - U-Net Hybrid Training (TP - 4 Step Input)
-│   |   ├── ElasticNet_U-Net_Hybrid_TP_Training_KC_8S.ipynb      # Elastic Net - U-Net Hybrid Training (TP - 8 Step Input)
-│   |   ├── ElasticNet_U-Net_Hybrid_Temp_Training_KC_4S.ipynb    # Elastic Net - U-Net Hybrid Training (Temp - 4 Step Input)
-│   |   └── ElasticNet_U-Net_Hybrid_Temp_Training_KC_8S.ipynb    # Elastic Net - U-Net Hybrid Training (Temp - 8 Step Input)
-│   ├── gru/
-│   |   ├── GRU_U-Net_Hybrid_RH_Training_KC_4S.ipynb             # GRU - U-Net Hybrid Training (RH - 4 Step Input)
-│   |   ├── GRU_U-Net_Hybrid_RH_Training_KC_8S.ipynb             # GRU - U-Net Hybrid Training (RH - 8 Step Input)
-│   |   ├── GRU_U-Net_Hybrid_TP_Training_KC_4S.ipynb             # GRU - U-Net Hybrid Training (TP - 4 Step Input)
-│   |   ├── GRU_U-Net_Hybrid_TP_Training_KC_8S.ipynb             # GRU - U-Net Hybrid Training (TP - 8 Step Input)
-│   |   ├── GRU_U-Net_Hybrid_Temp_Training_KC_4S.ipynb           # GRU - U-Net Hybrid Training (Temp - 4 Step Input)
-│   |   └── GRU_U-Net_Hybrid_Temp_Training_KC_8S.ipynb           # GRU - U-Net Hybrid Training (Temp - 8 Step Input)
-│   ├── lstm/
-│   |   ├── LSTM_U-Net_Hybrid_RH_Training_KC_4S.ipynb            # LSTM - U-Net Hybrid Training (RH - 4 Step Input)
-│   |   ├── LSTM_U-Net_Hybrid_RH_Training_KC_8S.ipynb            # LSTM - U-Net Hybrid Training (RH - 8 Step Input)
-│   |   ├── LSTM_U-Net_Hybrid_TP_Training_KC_4S.ipynb            # LSTM - U-Net Hybrid Training (TP - 4 Step Input)
-│   |   ├── LSTM_U-Net_Hybrid_TP_Training_KC_8S.ipynb            # LSTM - U-Net Hybrid Training (TP - 8 Step Input)
-│   |   ├── LSTM_U-Net_Hybrid_Temp_Training_KC_4S.ipynb          # LSTM - U-Net Hybrid Training (Temp - 4 Step Input)
-│   |   └── LSTM_U-Net_Hybrid_Temp_Training_KC_8S.ipynb          # LSTM - U-Net Hybrid Training (Temp - 8 Step Input)
-│   ├── neuralnet/
-│   |   ├── NN_U-Net_Hybrid_RH_Training_KC_4S.ipynb              # Neural Network - U-Net Hybrid Training (RH - 4 Step Input)
-│   |   ├── NN_U-Net_Hybrid_RH_Training_KC_8S.ipynb              # Neural Network - U-Net Hybrid Training (RH - 8 Step Input)
-│   |   ├── NN_U-Net_Hybrid_TP_Training_KC_4S.ipynb              # Neural Network - U-Net Hybrid Training (TP - 4 Step Input)
-│   |   ├── NN_U-Net_Hybrid_TP_Training_KC_8S.ipynb              # Neural Network - U-Net Hybrid Training (TP - 8 Step Input)
-│   |   ├── NN_U-Net_Hybrid_Temp_Training_KC_4S.ipynb            # Neural Network - U-Net Hybrid Training (Temp - 4 Step Input)
-│   |   └── NN_U-Net_Hybrid_Temp_Training_KC_8S.ipynb            # Neural Network - U-Net Hybrid Training (Temp - 8 Step Input)
-├── test/
-│   ├── rh/
-|   |   ├── elasticnet/
-|   |   |   ├── ElasticNet_U-Net_Hybrid_RH_Testing_KC_4S.ipynb              # Elastic Net - U-Net Hybrid Basic Testing (4 Step Input)
-|   |   |   ├── ElasticNet_U-Net_Hybrid_RH_Testing_KC_8S.ipynb              # Elastic Net - U-Net Hybrid Basic Testing (8 Step Input)
-|   |   |   ├── ElasticNet_Attention_U-Net_Hybrid_RH_Plots_KC_4S.ipynb      # Elastic Net - Attention U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── ElasticNet_Attention_U-Net_Hybrid_RH_Plots_KC_8S.ipynb      # Elastic Net - Attention U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── ElasticNet_CBAM_U-Net_Hybrid_RH_Plots_KC_4S.ipynb           # Elastic Net - CBAM U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── ElasticNet_CBAM_U-Net_Hybrid_RH_Plots_KC_8S.ipynb           # Elastic Net - CBAM U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── ElasticNet_Residual_U-Net_Hybrid_RH_Plots_KC_4S.ipynb       # Elastic Net - Residual U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── ElasticNet_Residual_U-Net_Hybrid_RH_Plots_KC_8S.ipynb       # Elastic Net - Residual U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── ElasticNet_Standard_U-Net_Hybrid_RH_Plots_KC_4S.ipynb       # Elastic Net - Standard U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   └── ElasticNet_Standard_U-Net_Hybrid_RH_Plots_KC_8S.ipynb       # Elastic Net - Standard U-Net Hybrid Test Plots (8 Step Input)
-|   |   ├── gru/
-|   |   |   ├── GRU_U-Net_Hybrid_RH_Testing_KC_4S.ipynb              # GRU - U-Net Hybrid Basic Testing (4 Step Input)
-|   |   |   ├── GRU_U-Net_Hybrid_RH_Testing_KC_8S.ipynb              # GRU - U-Net Hybrid Basic Testing (8 Step Input)
-|   |   |   ├── GRU_Attention_U-Net_Hybrid_RH_Plots_KC_4S.ipynb      # GRU - Attention U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── GRU_Attention_U-Net_Hybrid_RH_Plots_KC_8S.ipynb      # GRU - Attention U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── GRU_CBAM_U-Net_Hybrid_RH_Plots_KC_4S.ipynb           # GRU - CBAM U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── GRU_CBAM_U-Net_Hybrid_RH_Plots_KC_8S.ipynb           # GRU - CBAM U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── GRU_Residual_U-Net_Hybrid_RH_Plots_KC_4S.ipynb       # GRU - Residual U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── GRU_Residual_U-Net_Hybrid_RH_Plots_KC_8S.ipynb       # GRU - Residual U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── GRU_Standard_U-Net_Hybrid_RH_Plots_KC_4S.ipynb       # GRU - Standard U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   └── GRU_Standard_U-Net_Hybrid_RH_Plots_KC_8S.ipynb       # GRU - Standard U-Net Hybrid Test Plots (8 Step Input)
-|   |   ├── lstm/
-|   |   |   ├── LSTM_U-Net_Hybrid_RH_Testing_KC_4S.ipynb              # LSTM - U-Net Hybrid Basic Testing (4 Step Input)
-|   |   |   ├── LSTM_U-Net_Hybrid_RH_Testing_KC_8S.ipynb              # LSTM - U-Net Hybrid Basic Testing (8 Step Input)
-|   |   |   ├── LSTM_Attention_U-Net_Hybrid_RH_Plots_KC_4S.ipynb      # LSTM - Attention U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── LSTM_Attention_U-Net_Hybrid_RH_Plots_KC_8S.ipynb      # LSTM - Attention U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── LSTM_CBAM_U-Net_Hybrid_RH_Plots_KC_4S.ipynb           # LSTM - CBAM U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── LSTM_CBAM_U-Net_Hybrid_RH_Plots_KC_8S.ipynb           # LSTM - CBAM U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── LSTM_Residual_U-Net_Hybrid_RH_Plots_KC_4S.ipynb       # LSTM - Residual U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── LSTM_Residual_U-Net_Hybrid_RH_Plots_KC_8S.ipynb       # LSTM - Residual U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── LSTM_Standard_U-Net_Hybrid_RH_Plots_KC_4S.ipynb       # LSTM - Standard U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   └── LSTM_Standard_U-Net_Hybrid_RH_Plots_KC_8S.ipynb       # LSTM - Standard U-Net Hybrid Test Plots (8 Step Input)
-|   |   ├── neuralnet/
-|   |   |   ├── NN_U-Net_Hybrid_Temp_Testing_KC_4S.ipynb              # Neural Network - U-Net Hybrid Basic Testing (4 Step Input)
-|   |   |   ├── NN_U-Net_Hybrid_Temp_Testing_KC_8S.ipynb              # Neural Network - U-Net Hybrid Basic Testing (8 Step Input)
-|   |   |   ├── NN_Attention_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb      # Neural Network - Attention U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── NN_Attention_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb      # Neural Network - Attention U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── NN_CBAM_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb           # Neural Network - CBAM U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── NN_CBAM_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb           # Neural Network - CBAM U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── NN_Residual_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb       # Neural Network - Residual U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── NN_Residual_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb       # Neural Network - Residual U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── NN_Standard_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb       # Neural Network - Standard U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   └── NN_Standard_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb       # Neural Network - Standard U-Net Hybrid Test Plots (8 Step Input)
-│   ├── temp/
-|   |   ├── elasticnet/
-|   |   |   ├── ElasticNet_U-Net_Hybrid_Temp_Testing_KC_4S.ipynb              # Elastic Net - U-Net Hybrid Basic Testing (4 Step Input)
-|   |   |   ├── ElasticNet_U-Net_Hybrid_Temp_Testing_KC_8S.ipynb              # Elastic Net - U-Net Hybrid Basic Testing (8 Step Input)
-|   |   |   ├── ElasticNet_Attention_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb      # Elastic Net - Attention U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── ElasticNet_Attention_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb      # Elastic Net - Attention U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── ElasticNet_CBAM_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb           # Elastic Net - CBAM U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── ElasticNet_CBAM_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb           # Elastic Net - CBAM U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── ElasticNet_Residual_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb       # Elastic Net - Residual U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── ElasticNet_Residual_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb       # Elastic Net - Residual U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── ElasticNet_Standard_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb       # Elastic Net - Standard U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   └── ElasticNet_Standard_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb       # Elastic Net - Standard U-Net Hybrid Test Plots (8 Step Input)
-|   |   ├── gru/
-|   |   |   ├── GRU_U-Net_Hybrid_Temp_Testing_KC_4S.ipynb              # GRU - U-Net Hybrid Basic Testing (4 Step Input)
-|   |   |   ├── GRU_U-Net_Hybrid_Temp_Testing_KC_8S.ipynb              # GRU - U-Net Hybrid Basic Testing (8 Step Input)
-|   |   |   ├── GRU_Attention_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb      # GRU - Attention U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── GRU_Attention_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb      # GRU - Attention U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── GRU_CBAM_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb           # GRU - CBAM U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── GRU_CBAM_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb           # GRU - CBAM U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── GRU_Residual_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb       # GRU - Residual U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── GRU_Residual_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb       # GRU - Residual U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── GRU_Standard_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb       # GRU - Standard U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   └── GRU_Standard_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb       # GRU - Standard U-Net Hybrid Test Plots (8 Step Input)
-|   |   ├── lstm/
-|   |   |   ├── LSTM_U-Net_Hybrid_Temp_Testing_KC_4S.ipynb              # LSTM - U-Net Hybrid Basic Testing (4 Step Input)
-|   |   |   ├── LSTM_U-Net_Hybrid_Temp_Testing_KC_8S.ipynb              # LSTM - U-Net Hybrid Basic Testing (8 Step Input)
-|   |   |   ├── LSTM_Attention_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb      # LSTM - Attention U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── LSTM_Attention_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb      # LSTM - Attention U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── LSTM_CBAM_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb           # LSTM - CBAM U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── LSTM_CBAM_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb           # LSTM - CBAM U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── LSTM_Residual_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb       # LSTM - Residual U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── LSTM_Residual_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb       # LSTM - Residual U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── LSTM_Standard_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb       # LSTM - Standard U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   └── LSTM_Standard_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb       # LSTM - Standard U-Net Hybrid Test Plots (8 Step Input)
-|   |   ├── neuralnet/
-|   |   |   ├── NN_U-Net_Hybrid_Temp_Testing_KC_4S.ipynb              # Neural Network - U-Net Hybrid Basic Testing (4 Step Input)
-|   |   |   ├── NN_U-Net_Hybrid_Temp_Testing_KC_8S.ipynb              # Neural Network - U-Net Hybrid Basic Testing (8 Step Input)
-|   |   |   ├── NN_Attention_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb      # Neural Network - Attention U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── NN_Attention_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb      # Neural Network - Attention U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── NN_CBAM_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb           # Neural Network - CBAM U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── NN_CBAM_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb           # Neural Network - CBAM U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── NN_Residual_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb       # Neural Network - Residual U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── NN_Residual_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb       # Neural Network - Residual U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── NN_Standard_U-Net_Hybrid_Temp_Plots_KC_4S.ipynb       # Neural Network - Standard U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   └── NN_Standard_U-Net_Hybrid_Temp_Plots_KC_8S.ipynb       # Neural Network - Standard U-Net Hybrid Test Plots (8 Step Input)
-│   ├── totalprec/
-|   |   ├── elasticnet/
-|   |   |   ├── ElasticNet_U-Net_Hybrid_TP_Testing_KC_4S.ipynb              # Elastic Net - U-Net Hybrid Basic Testing (4 Step Input)
-|   |   |   ├── ElasticNet_U-Net_Hybrid_TP_Testing_KC_8S.ipynb              # Elastic Net - U-Net Hybrid Basic Testing (8 Step Input)
-|   |   |   ├── ElasticNet_Attention_U-Net_Hybrid_TP_Plots_KC_4S.ipynb      # Elastic Net - Attention U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── ElasticNet_Attention_U-Net_Hybrid_TP_Plots_KC_8S.ipynb      # Elastic Net - Attention U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── ElasticNet_CBAM_U-Net_Hybrid_TP_Plots_KC_4S.ipynb           # Elastic Net - CBAM U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── ElasticNet_CBAM_U-Net_Hybrid_TP_Plots_KC_8S.ipynb           # Elastic Net - CBAM U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── ElasticNet_Residual_U-Net_Hybrid_TP_Plots_KC_4S.ipynb       # Elastic Net - Residual U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── ElasticNet_Residual_U-Net_Hybrid_TP_Plots_KC_8S.ipynb       # Elastic Net - Residual U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── ElasticNet_Standard_U-Net_Hybrid_TP_Plots_KC_4S.ipynb       # Elastic Net - Standard U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   └── ElasticNet_Standard_U-Net_Hybrid_TP_Plots_KC_8S.ipynb       # Elastic Net - Standard U-Net Hybrid Test Plots (8 Step Input)
-|   |   ├── gru/
-|   |   |   ├── GRU_U-Net_Hybrid_TP_Testing_KC_4S.ipynb              # GRU - U-Net Hybrid Basic Testing (4 Step Input)
-|   |   |   ├── GRU_U-Net_Hybrid_TP_Testing_KC_8S.ipynb              # GRU - U-Net Hybrid Basic Testing (8 Step Input)
-|   |   |   ├── GRU_Attention_U-Net_Hybrid_TP_Plots_KC_4S.ipynb      # GRU - Attention U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── GRU_Attention_U-Net_Hybrid_TP_Plots_KC_8S.ipynb      # GRU - Attention U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── GRU_CBAM_U-Net_Hybrid_TP_Plots_KC_4S.ipynb           # GRU - CBAM U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── GRU_CBAM_U-Net_Hybrid_TP_Plots_KC_8S.ipynb           # GRU - CBAM U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── GRU_Residual_U-Net_Hybrid_TP_Plots_KC_4S.ipynb       # GRU - Residual U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── GRU_Residual_U-Net_Hybrid_TP_Plots_KC_8S.ipynb       # GRU - Residual U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── GRU_Standard_U-Net_Hybrid_TP_Plots_KC_4S.ipynb       # GRU - Standard U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   └── GRU_Standard_U-Net_Hybrid_TP_Plots_KC_8S.ipynb       # GRU - Standard U-Net Hybrid Test Plots (8 Step Input)
-|   |   ├── lstm/
-|   |   |   ├── LSTM_U-Net_Hybrid_TP_Testing_KC_4S.ipynb              # LSTM - U-Net Hybrid Basic Testing (4 Step Input)
-|   |   |   ├── LSTM_U-Net_Hybrid_TP_Testing_KC_8S.ipynb              # LSTM - U-Net Hybrid Basic Testing (8 Step Input)
-|   |   |   ├── LSTM_Attention_U-Net_Hybrid_TP_Plots_KC_4S.ipynb      # LSTM - Attention U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── LSTM_Attention_U-Net_Hybrid_TP_Plots_KC_8S.ipynb      # LSTM - Attention U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── LSTM_CBAM_U-Net_Hybrid_TP_Plots_KC_4S.ipynb           # LSTM - CBAM U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── LSTM_CBAM_U-Net_Hybrid_TP_Plots_KC_8S.ipynb           # LSTM - CBAM U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── LSTM_Residual_U-Net_Hybrid_TP_Plots_KC_4S.ipynb       # LSTM - Residual U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── LSTM_Residual_U-Net_Hybrid_TP_Plots_KC_8S.ipynb       # LSTM - Residual U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── LSTM_Standard_U-Net_Hybrid_TP_Plots_KC_4S.ipynb       # LSTM - Standard U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   └── LSTM_Standard_U-Net_Hybrid_TP_Plots_KC_8S.ipynb       # LSTM - Standard U-Net Hybrid Test Plots (8 Step Input)
-|   |   ├── neuralnet/
-|   |   |   ├── NN_U-Net_Hybrid_TP_Testing_KC_4S.ipynb              # Neural Network - U-Net Hybrid Basic Testing (4 Step Input)
-|   |   |   ├── NN_U-Net_Hybrid_TP_Testing_KC_8S.ipynb              # Neural Network - U-Net Hybrid Basic Testing (8 Step Input)
-|   |   |   ├── NN_Attention_U-Net_Hybrid_TP_Plots_KC_4S.ipynb      # Neural Network - Attention U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── NN_Attention_U-Net_Hybrid_TP_Plots_KC_8S.ipynb      # Neural Network - Attention U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── NN_CBAM_U-Net_Hybrid_TP_Plots_KC_4S.ipynb           # Neural Network - CBAM U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── NN_CBAM_U-Net_Hybrid_TP_Plots_KC_8S.ipynb           # Neural Network - CBAM U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── NN_Residual_U-Net_Hybrid_TP_Plots_KC_4S.ipynb       # Neural Network - Residual U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   ├── NN_Residual_U-Net_Hybrid_TP_Plots_KC_8S.ipynb       # Neural Network - Residual U-Net Hybrid Test Plots (8 Step Input)
-|   |   |   ├── NN_Standard_U-Net_Hybrid_TP_Plots_KC_4S.ipynb       # Neural Network - Standard U-Net Hybrid Test Plots (4 Step Input)
-|   |   |   └── NN_Standard_U-Net_Hybrid_TP_Plots_KC_8S.ipynb       # Neural Network - Standard U-Net Hybrid Test Plots (8 Step Input)
-├── EDA.ipynb                                  # Exploratory Data Analysis
-├── README.md                                  # Project Description
-└── requirements.txt                           # Python dependencies
-```
-
-</details>
+- `EDA.ipynb` — Exploratory data analysis of the ERA5 meteorological dataset across the Konkan–Canara coastal domain.
+- `utils/` — Modular preprocessing (`KC_Data_Preprocessing.py`), feature/target scaling notebooks (`RH`, `TP`, `Temp`), PyTorch model definitions and training utilities (`Baseline_Model_*`, `UNet_Model_*`), and evaluation/plotting modules (`Base_Test.py`, `Test_Plot_Codes.py`).
+- `training/` — Hybrid model training notebooks organized by deterministic baseline (`elasticnet/`, `gru/`, `lstm/`, `neuralnet/`) across target variables (`RH`, `TP`, `Temp`) and input sequence lengths (`4`-step and `8`-step).
+- `test/` — Evaluation and diagnostic visualization notebooks organized by target variable (`rh/`, `temp/`, `totalprec/`) and baseline (`elasticnet/`, `gru/`, `lstm/`, `neuralnet/`), benchmarking `Standard`, `Residual`, `Attention`, and `CBAM` U-Net variants across `4`-step and `8`-step horizons.
+- `requirements.txt` — Python dependencies required to run the preprocessing, training, and evaluation pipelines.
 
 ## Dataset Description
 
 The dataset used for this study has been sourced from ERA5, which is the fifth generation ECMWF reanalysis for the global climate and weather for the past `8` decades, with the data being updated daily with a latency of `5` days. It provides hourly estimates for a large number of atmospheric, ocean-wave and land-surface quantities.
 
-Link for this dataset: https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels?tab=overview
+[Dataset Source](https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels?tab=overview)
 
 | Attribute | Details |
 | :---: | :---: |
@@ -221,7 +35,7 @@ Link for this dataset: https://cds.climate.copernicus.eu/datasets/reanalysis-era
 
 For the purpose of this study, a subset of the above dataset has been used, which contains weather data for the coastal regions of Maharashtra, Goa, and Karnataka for the years `2001` to `2025`.
 
-Link: https://drive.google.com/file/d/1gjqpWTHyzhBaH1TKQiwoYFczUVhxwDqX/view?usp=sharing
+[Preprocessed Subset](https://drive.google.com/file/d/1gjqpWTHyzhBaH1TKQiwoYFczUVhxwDqX/view?usp=sharing)
 
 | Attribute | Description |
 | :---: | :---: |
