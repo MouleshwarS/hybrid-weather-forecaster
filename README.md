@@ -10,15 +10,17 @@ In the first stage, a deterministic model generates an initial baseline forecast
 
 **Target Abbreviations:** `RH` (Relative Humidity) · `Temp` (Temperature) · `TP` (Total Precipitation)
 
-- `EDA.ipynb` — Exploratory data analysis of the ERA5 meteorological dataset across the Konkan–Canara coastal domain.
+- `KC_Weather_EDA.ipynb` — Exploratory data analysis of the ERA5 meteorological dataset across the Konkan–Canara coastal domain.
 - `utils/` — Modular preprocessing (`KC_Data_Preprocessing.py`), feature/target scaling notebooks (`RH`, `TP`, `Temp`), PyTorch model definitions and training utilities (`Baseline_Model_*`, `UNet_Model_*`), and evaluation/plotting modules (`Base_Test.py`, `Test_Plot_Codes.py`).
-- `training/` — Hybrid model training notebooks organized by deterministic baseline (`elasticnet/`, `gru/`, `lstm/`, `neuralnet/`) across target variables (`RH`, `TP`, `Temp`) and input sequence lengths (`4`-step and `8`-step).
+- `train/` — Hybrid model training notebooks organized by deterministic baseline (`elasticnet/`, `gru/`, `lstm/`, `neuralnet/`) across target variables (`RH`, `TP`, `Temp`) and input sequence lengths (`4`-step and `8`-step).
 - `test/` — Evaluation and diagnostic visualization notebooks organized by target variable (`rh/`, `temp/`, `totalprec/`) and baseline (`elasticnet/`, `gru/`, `lstm/`, `neuralnet/`), benchmarking `Standard`, `Residual`, `Attention`, and `CBAM` U-Net variants across `4`-step and `8`-step horizons.
-- `requirements.txt` — Python dependencies required to run the preprocessing, training, and evaluation pipelines.
+- `weather-forecaster-app/` — Interactive Gradio web application featuring spatial forecast/uncertainty maps and grid-point time-series benchmark tabs (`app.py`, `inference.py`, and `sample_weather_data.ipynb`).
+- `requirements.txt` — Python dependencies required to run the preprocessing, training, evaluation pipelines, and interactive web app.
+- `LICENSE` — MIT License for the repository.
 
 ## Dataset Description
 
-The dataset used for this study has been sourced from ERA5, which is the fifth generation ECMWF reanalysis for the global climate and weather for the past `8` decades, with the data being updated daily with a latency of `5` days. It provides hourly estimates for a large number of atmospheric, ocean-wave and land-surface quantities.
+The dataset has been sourced from ERA5, which is the fifth generation ECMWF reanalysis for the global climate and weather for the past `8` decades, with the data being updated daily with a latency of `5` days. It provides hourly estimates for a large number of atmospheric, ocean-wave and land-surface quantities.
 
 [Dataset Source](https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels?tab=overview)
 
@@ -46,17 +48,6 @@ For the purpose of this study, a subset of the above dataset has been used, whic
 | **Input Features** | Weather parameters such as temperature, relative humidity, surface pressure, etc. |
 | **Target Variable** | Total precipitation (`tp`) (or) Temperature (`t2m`) (or) Relative humidity (`rh`) |
 | **Data Type(s)** | `float64` |
-
-| Attribute | Mean | Standard Deviation | Minimum | Median | Maximum |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| *msl* | `100,989.091` | `301.673` | `98,038.896` | `100,991.188` | `102,195.385` |
-| *sst* | `27.746` | `1.351` | `22.876` | `27.905` | `32.127` |
-| *u10* | `1.669` | `2.929` | `-19.905` | `1.625` | `22.973` |
-| *v10* | `-0.549` | `2.169` | `-19.517` | `-0.369` | `22.299` |
-| *ws* | `3.556` | `2.054` | `0.064` | `3.113` | `24.657` |
-| *t2m* | `26.360` | `3.449` | `6.730` | `26.700` | `42.858` |
-| *rh* | `72.294` | `18.243` | `6.652` | `77.055` | `100.006` |
-| *tp* | `1.257` | `3.580` | `0.000` | `0.003` | `228.680` |
 
 ## Performance Metrics
 
@@ -129,3 +120,24 @@ To compare the performance of these models, root mean squared error (RMSE), anom
 | **Scheduler** | ReduceLROnPlateau | ReduceLROnPlateau |
 | **Factor** | `0.5` | `0.1` |
 | **Patience (Epochs)** | `5` | `3` |
+
+## Pretrained Models & Interactive Web App
+
+1. **Install dependencies:** Install the CUDA-enabled PyTorch build first (see the link above), then install the remaining packages:
+   ```bash
+   pip install -r requirements.txt
+   ```
+2. **Download pretrained weights:** Download all four archives (`elasticnet.zip`, `gru.zip`, `lstm.zip`, `neuralnet.zip`) from the [Stage 1 and Stage 2 Models (`v1.0-models`) release](https://github.com/MouleshwarS/hybrid-weather-forecaster/releases/tag/v1.0-models).
+3. **Extract weights:** Unzip them into `saved_models/` at the repository root so the directory layout is:
+   ```text
+   saved_models/
+   ├── elasticnet/
+   ├── gru/
+   ├── lstm/
+   └── neuralnet/
+   ```
+4. **Launch the web app:**
+   ```bash
+   python weather-forecaster-app/app.py
+   ```
+   Upload an ERA5 CSV file (or export a lightweight test batch using `weather-forecaster-app/sample_weather_data.ipynb`) inside the app to explore spatial forecast/uncertainty maps and time-series benchmarks.
