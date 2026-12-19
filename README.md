@@ -10,13 +10,20 @@ In the first stage, a deterministic model generates an initial baseline forecast
 
 **Target Abbreviations:** `RH` (Relative Humidity) · `Temp` (Temperature) · `TP` (Total Precipitation)
 
+<details>
+<summary><b>Click to expand the repository structure</b></summary>
+
+<br>
+
 - `KC_Weather_EDA.ipynb` — Exploratory data analysis of the ERA5 meteorological dataset across the Konkan–Canara coastal domain.
-- `utils/` — Modular preprocessing (`KC_Data_Preprocessing.py`), feature/target scaling notebooks (`RH`, `TP`, `Temp`), PyTorch model definitions and training utilities (`Baseline_Model_*`, `UNet_Model_*`), and evaluation/plotting modules (`Base_Test.py`, `Test_Plot_Codes.py`).
-- `train/` — Hybrid model training notebooks organized by deterministic baseline (`elasticnet/`, `gru/`, `lstm/`, `neuralnet/`) across target variables (`RH`, `TP`, `Temp`) and input sequence lengths (`4`-step and `8`-step).
-- `test/` — Evaluation and diagnostic visualization notebooks organized by target variable (`rh/`, `temp/`, `totalprec/`) and baseline (`elasticnet/`, `gru/`, `lstm/`, `neuralnet/`), benchmarking `Standard`, `Residual`, `Attention`, and `CBAM` U-Net variants across `4`-step and `8`-step horizons.
-- `weather-forecaster-app/` — Interactive Gradio web application featuring spatial forecast/uncertainty maps and grid-point time-series benchmark tabs (`app.py`, `inference.py`, and `sample_weather_data.ipynb`).
+- **`utils/`** — Modular preprocessing (`KC_Data_Preprocessing.py`), feature/target scaling notebooks (`RH`, `TP`, `Temp`), PyTorch model definitions and training utilities (`Baseline_Model_*`, `UNet_Model_*`), and evaluation/plotting modules (`Base_Test.py`, `Test_Plot_Codes.py`).
+- **`train/`** — Hybrid model training notebooks organized by deterministic baseline (`elasticnet/`, `gru/`, `lstm/`, `neuralnet/`) across target variables (`RH`, `TP`, `Temp`) and input sequence lengths (`4`-step and `8`-step).
+- **`test/`** — Evaluation and diagnostic visualization notebooks organized by target variable (`rh/`, `temp/`, `totalprec/`) and baseline (`elasticnet/`, `gru/`, `lstm/`, `neuralnet/`), benchmarking `Standard`, `Residual`, `Attention`, and `CBAM` U-Net variants across `4`-step and `8`-step horizons.
+- **`weather-forecaster-app/`** — Interactive Gradio web application featuring spatial forecast/uncertainty maps and grid-point time-series benchmark tabs (`app.py`, `inference.py`, and `sample_weather_data.ipynb`).
 - `requirements.txt` — Python dependencies required to run the preprocessing, training, evaluation pipelines, and interactive web app.
 - `LICENSE` — MIT License for the repository.
+
+</details>
 
 ## Dataset Description
 
