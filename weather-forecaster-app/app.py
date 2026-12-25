@@ -473,8 +473,8 @@ def plot_location_comparison(
         grid_shape,
         selected_configs,
         seq_len,
-        title=f"Forecast Trajectory at Grid ({cell_lat:.2f}°N, {cell_lon:.2f}°E) — {month_name} {test_year} ({seq_len}-Step Sequence)",
-        xaxis_title=f"Timestamp - {month_name} (UTC)",
+        title=f"Monthly Forecast Trajectory at ({cell_lat:.2f}°N, {cell_lon:.2f}°E) — [{seq_len}-Step Sequence]",
+        xaxis_title=f"Timestamp - {month_name} {test_year} (UTC)",
         tick_format="%d",
         dtick="D1",
     )
@@ -501,7 +501,7 @@ def plot_location_comparison(
         grid_shape,
         selected_configs,
         seq_len,
-        title=f"Full-Year Forecast Trajectory at Grid ({cell_lat:.2f}°N, {cell_lon:.2f}°E) — {test_year} ({seq_len}-Step Sequence)",
+        title=f"Annual Forecast Trajectory at ({cell_lat:.2f}°N, {cell_lon:.2f}°E) — [{seq_len}-Step Sequence]",
         xaxis_title=f"Timestamp - {test_year} (UTC)",
         tick_format="%b",
         dtick="M1",
@@ -511,7 +511,7 @@ def plot_location_comparison(
         fig_month,
         _metrics_to_html("Monthly Forecast Performance Summary (RMSE, ACC & CRPS)", table_month),
         fig_year,
-        _metrics_to_html("Full-Year Forecast Performance Summary (RMSE, ACC & CRPS)", table_year),
+        _metrics_to_html("Annual Forecast Performance Summary (RMSE, ACC & CRPS)", table_year),
     )
 
 
