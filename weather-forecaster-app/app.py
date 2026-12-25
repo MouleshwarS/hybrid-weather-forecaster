@@ -33,6 +33,11 @@ MONTH_MAP = {
     "December": 12,
 }
 
+REF_DISPLAY_TO_KEY = {
+    stage.replace(" Hybrid", ""): stage for stage in REFINEMENT_STAGES
+}
+REF_DISPLAY_CHOICES = list(REF_DISPLAY_TO_KEY.keys())
+
 
 def build_grid_cells(df: pd.DataFrame) -> tuple[dict[str, tuple[int, float, float]], str]:
     """Builds an exact coordinate lookup for all ERA5 grid cells (ordered North-to-South, West-to-East)."""
@@ -131,7 +136,7 @@ def plot_spatial_forecast(
     timestamp_str: str | None,
 ):
     if active_data is None:
-        raise gr.Error("Upload an ERA5 CSV and click 'Apply Dataset Slice' first.")
+        raise gr.Error("Upload an ERA5 CSV and click 'Load & Filter Dataset' first.")
     if not timestamp_str:
         raise gr.Error("Please select a valid target timestamp.")
 
@@ -149,8 +154,10 @@ def plot_spatial_forecast(
         raise gr.Error(f"No data found for timestamp {timestamp_str}.")
 
     y_true = np.asarray(snap[target_key].to_numpy(), dtype=float)
+    ref_key = REF_DISPLAY_TO_KEY.get(refinement, refinement)
+
     y_pred, y_std = predict_grid_step(
-        df, target_ts, target_label, base_model, refinement, seq_len, grid_shape
+        df, target_ts, target_label, base_model, ref_key, seq_len, grid_shape
     )
     residual = y_pred - y_true
 
@@ -265,20 +272,32 @@ def plot_spatial_forecast(
     else:
         metrics_str = f"RMSE: {rmse:.4f}, MAE: {mae:.4f}, ACC: {acc:.4f}"
 
-    model_title = f"{base_model} (Baseline, {seq_len}S)" if refinement == "Baseline" else f"{base_model} + {refinement} ({seq_len}S)"
+    model_title = (
+        f"{base_model} (Baseline, {seq_len}S)"
+        if refinement == "Baseline"
+        else f"{base_model} + {refinement} Hybrid ({seq_len}S)"
+    )
     fig.update_layout(
         dict1=layout_maps,
         font=PLOT_FONT,
-        height=640,
-        margin=dict(l=10, r=25, t=65, b=10),
-        title=f"{model_title}  |  {target_label} on {timestamp_str} UTC  |  {metrics_str}",
+        height=665,
+        margin=dict(l=10, r=25, t=95, b=10),
+        title=dict(
+            text=(
+                f"{model_title}  |  {target_label} on {timestamp_str} UTC"
+                f"<br><span style='font-size: 17px; color: #1e293b;'><b>{metrics_str}</b></span>"
+            ),
+            x=0.5,
+            xanchor="center",
+            y=0.96,
+        ),
     )
     return fig
 
 
 def step_timestamp(active_data: dict | None, current_ts: str | None, step: int) -> str | None:
     if active_data is None:
-        raise gr.Error("Upload an ERA5 CSV and click 'Apply Dataset Slice' first.")
+        raise gr.Error("Upload an ERA5 CSV and click 'Load & Filter Dataset' first.")
     ts_list = active_data["timestamps"]
     valid_stamps = ts_list[8:] if len(ts_list) > 8 else ts_list
     if current_ts not in valid_stamps:
@@ -289,38 +308,6 @@ def step_timestamp(active_data: dict | None, current_ts: str | None, step: int) 
 
 
 # --- TAB 2: Multi-Model Location Time-Series Comparison ---
-def _metrics_to_html(title: str, df_metrics: pd.DataFrame) -> str:
-    rows_html = []
-    for i, (_, row) in enumerate(df_metrics.iterrows()):
-        acc_val = row["ACC"]
-        acc_str = acc_val if isinstance(acc_val, str) else f"{acc_val:.4f}"
-        is_last = i == len(df_metrics) - 1
-        b_bottom = "none" if is_last else "1px solid #cbd5e1"
-        bg = "#fafcff" if i % 2 == 1 else "#ffffff"
-        rows_html.append(
-            f'<tr style="background: {bg};">'
-            f'<td style="padding: 12px 16px; text-align: center; border-top: none; border-left: none; border-right: 1px solid #cbd5e1; border-bottom: {b_bottom};">{row["Configuration"]}</td>'
-            f'<td style="padding: 12px 16px; text-align: center; border-top: none; border-left: none; border-right: 1px solid #cbd5e1; border-bottom: {b_bottom};">{row["RMSE"]:.4f}</td>'
-            f'<td style="padding: 12px 16px; text-align: center; border-top: none; border-left: none; border-right: 1px solid #cbd5e1; border-bottom: {b_bottom};">{acc_str}</td>'
-            f'<td style="padding: 12px 16px; text-align: center; border-top: none; border-left: none; border-right: none; border-bottom: {b_bottom};">{row["CRPS"]:.4f}</td>'
-            f'</tr>'
-        )
-    return (
-        f'<div class="metrics-box" style="border: 1.5px solid #000000; border-radius: 0px; overflow: hidden; background: #ffffff; margin: 8px 0 18px 0;">'
-        f'<div class="metrics-box-title" style="padding: 10px 14px; font-size: 16.5px; font-weight: 600; text-align: center; color: #0f172a; background: #f8fafc; border-bottom: 1.5px solid #000000;">{title}</div>'
-        f'<table class="metrics-html-table" style="width: 100%; border-collapse: collapse; border: none; margin: 0; font-size: 16px; font-variant-numeric: tabular-nums;">'
-        f'<thead><tr style="background: #f8fafc;">'
-        f'<th style="padding: 12px 16px; text-align: center; font-weight: 600; border-top: none; border-left: none; border-right: 1px solid #cbd5e1; border-bottom: 1px solid #000000;">Configuration</th>'
-        f'<th style="padding: 12px 16px; text-align: center; font-weight: 600; border-top: none; border-left: none; border-right: 1px solid #cbd5e1; border-bottom: 1px solid #000000;">RMSE</th>'
-        f'<th style="padding: 12px 16px; text-align: center; font-weight: 600; border-top: none; border-left: none; border-right: 1px solid #cbd5e1; border-bottom: 1px solid #000000;">ACC</th>'
-        f'<th style="padding: 12px 16px; text-align: center; font-weight: 600; border-top: none; border-left: none; border-right: none; border-bottom: 1px solid #000000;">CRPS</th>'
-        f'</tr></thead>'
-        f'<tbody>{"".join(rows_html)}</tbody>'
-        f'</table>'
-        f'</div>'
-    )
-
-
 MARKER_SYMBOLS = [
     "square",
     "diamond",
@@ -351,10 +338,33 @@ def _build_trajectory_figure(
     xaxis_title: str,
     tick_format: str,
     dtick: str,
+    table_title: str,
 ):
     y_true = eval_df[eval_df["timestamp"].isin(eval_stamps)][target_key].to_numpy(dtype=float)
 
-    fig = go.Figure()
+    n_rows_table = len(selected_configs)
+    header_h = 36
+    cell_h = 30
+    raw_table_px = header_h + (n_rows_table * cell_h) + 20
+    plot_px = 420
+    gap_px = 95
+    margin_t = 60
+    margin_b = 25
+
+    available_px = plot_px + gap_px + raw_table_px
+    total_height = available_px + margin_t + margin_b
+    v_spacing = gap_px / available_px
+    row2_frac = raw_table_px / (plot_px + raw_table_px)
+
+    fig = make_subplots(
+        rows=2,
+        cols=1,
+        vertical_spacing=v_spacing,
+        row_heights=[1.0 - row2_frac, row2_frac],
+        specs=[[{"type": "xy"}], [{"type": "table"}]],
+        subplot_titles=("", table_title),
+    )
+
     fig.add_trace(
         go.Scatter(
             x=eval_stamps,
@@ -363,7 +373,9 @@ def _build_trajectory_figure(
             name="ERA5 Ground Truth",
             line=dict(color="#111827", width=2.5),
             marker=dict(symbol="circle", size=6),
-        )
+        ),
+        row=1,
+        col=1,
     )
 
     metrics_rows = []
@@ -405,21 +417,66 @@ def _build_trajectory_figure(
                 name=f"{cfg} (RMSE: {rmse:.4f})",
                 line=dict(width=2.0, dash="dash" if ref_stage == "Baseline" else "solid"),
                 marker=dict(symbol=MARKER_SYMBOLS[idx % len(MARKER_SYMBOLS)], size=7),
-            )
+            ),
+            row=1,
+            col=1,
         )
 
+    df_metrics = pd.DataFrame(metrics_rows)
+    row_colors = ["#ffffff" if i % 2 == 0 else "#fafcff" for i in range(len(df_metrics))]
+    acc_strs = [v if isinstance(v, str) else f"{v:.4f}" for v in df_metrics["ACC"]]
+
+    fig.add_trace(
+        go.Table(
+            columnwidth=[2.4, 1.0, 1.0, 1.0],
+            header=dict(
+                values=["<b>Configuration</b>", "<b>RMSE</b>", "<b>ACC</b>", "<b>CRPS</b>"],
+                fill_color="#f8fafc",
+                line_color="#000000",
+                line_width=1.2,
+                align="center",
+                font=dict(size=16, color="#0f172a"),   # was 14
+                height=header_h,
+            ),
+            cells=dict(
+                values=[
+                    df_metrics["Configuration"].tolist(),
+                    [f"{v:.4f}" for v in df_metrics["RMSE"]],
+                    acc_strs,
+                    [f"{v:.4f}" for v in df_metrics["CRPS"]],
+                ],
+                fill_color=[row_colors],
+                line_color="#000000",
+                line_width=1.2,
+                align="center",
+                font=dict(size=15.5, color="#0f172a"), # was 13.5
+                height=cell_h,
+            ),
+        ),
+        row=2,
+        col=1,
+    )
+
+    fig.update_xaxes(title_text=xaxis_title, tickformat=tick_format, dtick=dtick, row=1, col=1)
+    fig.update_yaxes(title_text=f"{target_label} ({unit})", row=1, col=1)
+
+    annotations = fig.layout.to_plotly_json().get("annotations", [])
+    if annotations:
+        annotations[-1].update(
+            y=annotations[-1]["y"] + 0.015,
+            font=dict(size=15, color="#0f172a"),
+        )
+        fig.update_layout(annotations=annotations)
+
     fig.update_layout(
-        title=title,
+        title=dict(text=title, x=0.5, xanchor="center"),
         font=PLOT_FONT,
-        xaxis_title=xaxis_title,
-        xaxis_tickformat=tick_format,
-        xaxis_dtick=dtick,
-        yaxis_title=f"{target_label} ({unit})",
-        height=440,
+        height=total_height,
         hovermode="x unified",
         template="plotly_white",
+        margin=dict(l=55, r=25, t=margin_t, b=margin_b),
     )
-    return fig, pd.DataFrame(metrics_rows)
+    return fig
 
 
 def plot_location_comparison(
@@ -435,7 +492,7 @@ def plot_location_comparison(
     cfg_lstm: list[str],
 ):
     if active_data is None:
-        raise gr.Error("Upload an ERA5 CSV and click 'Apply Dataset Slice' first.")
+        raise gr.Error("Upload an ERA5 CSV and click 'Load & Filter Dataset' first.")
     if not grid_label or test_year is None:
         raise gr.Error("Please select grid coordinates and a test year.")
 
@@ -455,13 +512,13 @@ def plot_location_comparison(
 
     station_all_years = df[(df["latitude"] == cell_lat) & (df["longitude"] == cell_lon)]
 
-    # Monthly trajectory (daily sampling: ::4, one tick per date as 01, 02, ...)
+    # Monthly trajectory
     station_month_all_years = station_all_years[station_all_years["timestamp"].dt.month == target_month]
     clim_month = float(station_month_all_years[target_key].mean())
     month_df = station_month_all_years[station_month_all_years["year"] == int(test_year)].sort_values("timestamp")
     month_stamps = month_df["timestamp"].tolist()[::4]
 
-    fig_month, table_month = _build_trajectory_figure(
+    fig_month = _build_trajectory_figure(
         df,
         month_df,
         month_stamps,
@@ -477,6 +534,7 @@ def plot_location_comparison(
         xaxis_title=f"Timestamp - {month_name} {test_year} (UTC)",
         tick_format="%d",
         dtick="D1",
+        table_title="Monthly Forecast Performance Summary (RMSE, ACC & CRPS)",
     )
 
     # Full-year trajectory (1 point per month -> 12 points total, short month labels Jan, Feb, ...)
@@ -489,7 +547,7 @@ def plot_location_comparison(
         .tolist()
     )
 
-    fig_year, table_year = _build_trajectory_figure(
+    fig_year = _build_trajectory_figure(
         df,
         year_df,
         year_stamps,
@@ -505,14 +563,10 @@ def plot_location_comparison(
         xaxis_title=f"Timestamp - {test_year} (UTC)",
         tick_format="%b",
         dtick="M1",
+        table_title="Annual Forecast Performance Summary (RMSE, ACC & CRPS)",
     )
 
-    return (
-        fig_month,
-        _metrics_to_html("Monthly Forecast Performance Summary (RMSE, ACC & CRPS)", table_month),
-        fig_year,
-        _metrics_to_html("Annual Forecast Performance Summary (RMSE, ACC & CRPS)", table_year),
-    )
+    return fig_month, fig_year
 
 
 # --- Building the Gradio Interface ---
@@ -548,8 +602,8 @@ with gr.Blocks(title="Hybrid Weather Forecasting App") as demo:
             ds_file = gr.File(label="Upload ERA5 CSV", file_types=[".csv"])
             ds_start = gr.Number(value=None, precision=0, label="Start Year (0 = all)")
             ds_end = gr.Number(value=None, precision=0, label="End Year (0 = all)")
-            ds_apply_btn = gr.Button("Apply Dataset Slice", variant="primary")
-        ds_status = gr.Markdown("**Active Dataset:** No dataset loaded — upload an ERA5 CSV above and click **Apply Dataset Slice**.")
+            ds_apply_btn = gr.Button("Load & Filter Dataset", variant="primary")
+        ds_status = gr.Markdown("**Active Dataset:** No dataset loaded — upload an ERA5 CSV above and click **Load & Filter Dataset**.")
 
     with gr.Tabs():
         # TAB 1
@@ -557,7 +611,11 @@ with gr.Blocks(title="Hybrid Weather Forecasting App") as demo:
             with gr.Row():
                 t1_target = gr.Dropdown(list(TARGET_META.keys()), value="Total Precipitation (tp)", label="Target Variable")
                 t1_base = gr.Dropdown(BASE_MODELS, value="LSTM", label="Stage-1 Deterministic Model")
-                t1_ref = gr.Dropdown(REFINEMENT_STAGES, value="CBAM U-Net Hybrid", label="Stage-2 Probabilistic Model")
+                t1_ref = gr.Dropdown(
+                    REF_DISPLAY_CHOICES,
+                    value="CBAM U-Net",
+                    label="Stage-2 Probabilistic Model",
+                )
                 t1_seq = gr.Dropdown(list(SEQ_OPTIONS.keys()), value="8 Steps (48h — 8S)", label="Sequence Length")
                 t1_time = gr.Dropdown(choices=[], value=None, label="Target Timestamp (UTC)")
             with gr.Row():
@@ -637,9 +695,7 @@ with gr.Blocks(title="Hybrid Weather Forecasting App") as demo:
 
             t2_btn = gr.Button("Compare Forecast Trajectories", variant="primary")
             t2_plot = gr.Plot()
-            t2_table = gr.HTML(elem_id="metrics-table")
             t2_year_plot = gr.Plot()
-            t2_year_table = gr.HTML(elem_id="metrics-table-year")
 
             t2_btn.click(
                 plot_location_comparison,
@@ -655,7 +711,7 @@ with gr.Blocks(title="Hybrid Weather Forecasting App") as demo:
                     t2_cfg_gru,
                     t2_cfg_lstm,
                 ],
-                outputs=[t2_plot, t2_table, t2_year_plot, t2_year_table],
+                outputs=[t2_plot, t2_year_plot],
             )
 
     ds_apply_btn.click(
@@ -724,77 +780,6 @@ gradio-app {
 .gradio-container .label-wrap span {
     font-size: 15px !important;
     font-weight: 600 !important;
-}
-
-.metrics-box {
-    border: 1.5px solid #000000 !important;
-    border-radius: 0px !important;
-    background: #ffffff !important;
-}
-
-.metrics-box * {
-    box-sizing: border-box !important;
-}
-
-/* Remove any outer wrapper border/padding that Gradio adds around gr.HTML */
-#metrics-table,
-#metrics-table-year {
-    padding: 0 !important;
-    margin: 8px 0 18px 0 !important;
-    border: none !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    overflow: visible !important;
-}
-
-.metrics-box-title {
-    padding: 10px 14px !important;
-    font-size: 16.5px !important;
-    font-weight: 600 !important;
-    text-align: center !important;
-    color: #1e293b !important;
-    background: #f8fafc !important;
-    border-bottom: 1.5px solid #000000 !important;
-}
-
-.metrics-html-table {
-    width: 100%;
-    border-collapse: collapse;
-    border: none !important;
-    margin: 0 !important;
-    font-family: "Open Sans", "Segoe UI", system-ui, sans-serif !important;
-    font-size: 16px !important;
-    font-variant-numeric: tabular-nums !important;
-}
-
-.metrics-html-table th,
-.metrics-html-table td {
-    padding: 12px 16px !important;
-    text-align: center !important;
-    border-top: none !important;
-    border-left: none !important;
-    border-right: 1px solid #e2e8f0 !important;
-    border-bottom: 1px solid #f1f5f9 !important;
-    color: #0f172a;
-}
-
-.metrics-html-table th:last-child,
-.metrics-html-table td:last-child {
-    border-right: none !important;
-}
-
-.metrics-html-table th {
-    font-weight: 600;
-    background: #f8fafc;
-    border-bottom: 1px solid #e2e8f0 !important;
-}
-
-.metrics-html-table tbody tr:last-child td {
-    border-bottom: none !important;
-}
-
-.metrics-html-table tbody tr:nth-child(even) {
-    background: #fafcff;
 }
 
 .maplibregl-ctrl-attrib,
